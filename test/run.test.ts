@@ -2,16 +2,11 @@ import { expect, test } from 'bun:test'
 import { stopTree } from '../src/run'
 
 test('stops a whole family, also a member that ignores the polite signal', async () => {
-  const family = `bash -c 'trap "" TERM; echo $$; while true; do sleep 1; done' & echo $$; wait`
-  const parent = Bun.spawn(['bash', '-c', family], { stdout: 'pipe', detached: true })
-  const pids: number[] = []
+  const stubborn = `trap "" TERM; echo ready; while true; do sleep 1; done`
+  const parent = Bun.spawn(['bash', '-c', `bash -c '${stubborn}' & wait`], { stdout: 'pipe', detached: true })
   const output = parent.stdout.getReader()
-  while (pids.length < 2) {
-    const { value } = await output.read()
-    pids.push(...new TextDecoder().decode(value).trim().split('\n').map(Number))
-  }
+  expect(new TextDecoder().decode((await output.read()).value)).toBe('ready\n')
 
   await stopTree(parent.pid)
-  await parent.exited
-  for (const pid of pids) expect(() => process.kill(pid, 0)).toThrow()
-}, 20_000)
+  expect((await output.read()).done).toBe(true)
+}, 10_000)

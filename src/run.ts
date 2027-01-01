@@ -16,7 +16,7 @@ export async function succeeds(command: string[]) {
 export async function stopTree(pid: number) {
   const family = await familyOf(pid)
   for (const member of family) signal(member, 'SIGTERM')
-  for (let waits = 0; waits < 100 && family.some((member) => signal(member, 0)); waits++) await Bun.sleep(100)
+  for (let waits = 0; waits < 50 && family.some((member) => signal(member, 0)); waits++) await Bun.sleep(100)
   for (const member of family) signal(member, 'SIGKILL')
 }
 
