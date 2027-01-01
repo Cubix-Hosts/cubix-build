@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "cubixbuild",
+  "version": "1.0.0",
+  "name": "cubixbuild",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["cubixbuild.Director"]
+  },
+  "mixins": ["cubixbuild.mixins.json"]
+}

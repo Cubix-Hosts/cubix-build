@@ -1,0 +1,21 @@
+{
+  "name": "cubix-build",
+  "version": "0.1.0",
+  "description": "Lets AI agents build in Minecraft: Java Edition with code, look at the result and film it.",
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:cubix-hosts/cubix-build",
+  "keywords": ["ai-agents", "building", "voxel", "fabric", "shaders"],
+  "bin": { "cubix-build": "src/cli.ts" },
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src", "mod", "skills", "examples"],
+  "engines": { "bun": ">=1.3" },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  }
+}
