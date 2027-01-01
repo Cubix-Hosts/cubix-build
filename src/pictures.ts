@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Build } from './build'
 import { type CompiledBuild, type Frame, frameLine, pictureOf } from './compile'
@@ -39,6 +39,7 @@ export async function takePictures({
       ...studio.environment,
       ...linuxDrawing(),
       ...shaderSettings({ build, studio }),
+      ...textureSettings(build),
       CUBIXBUILD_DIR: folder,
       CUBIXBUILD_WIDTH: String(width),
       CUBIXBUILD_HEIGHT: String(height),
@@ -98,6 +99,13 @@ function shaderSettings({ build, studio }: { build: Build; studio: Studio }) {
     CUBIXBUILD_SHADERS: typeof build.shaders === 'string' ? resolve(build.shaders) : studio.defaultShaders,
     JAVA_TOOL_OPTIONS: `-Dfabric.addMods=${studio.shaderMods}`,
   }
+}
+
+function textureSettings({ textures }: Build) {
+  if (!textures) return {}
+  const pack = resolve(textures)
+  if (!existsSync(pack)) throw new Error(`There is no texture pack at ${pack}`)
+  return { CUBIXBUILD_TEXTURES: pack }
 }
 
 function isWorthSaying(news: string) {

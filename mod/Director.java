@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -24,11 +26,13 @@ import net.minecraft.world.phys.Vec3;
 public class Director implements FabricClientGameTest {
 	private static final Path HOME = Path.of(System.getenv("CUBIXBUILD_DIR"));
 	private static final String SHADERS = System.getenv("CUBIXBUILD_SHADERS");
+	private static final String TEXTURES = System.getenv("CUBIXBUILD_TEXTURES");
 	private static final int WIDTH = Integer.parseInt(System.getenv("CUBIXBUILD_WIDTH"));
 	private static final int HEIGHT = Integer.parseInt(System.getenv("CUBIXBUILD_HEIGHT"));
 	private static final int VIEW = Integer.parseInt(System.getenv("CUBIXBUILD_VIEW"));
 	private static final int FPS = 30;
 	private static final int SETTLE_TICKS = 60;
+	private static final int TEXTURE_TICKS = 20 * 60 * 3;
 
 	private record Frame(String picture, boolean settles, int commands, double ticksPerSecond, String seconds, double[] camera) {}
 
@@ -43,6 +47,7 @@ public class Director implements FabricClientGameTest {
 			client.options.vignette().set(false);
 			client.options.renderDistance().set(VIEW);
 		});
+		if (TEXTURES != null) useTextures(context, Path.of(TEXTURES));
 		if (SHADERS != null) context.runOnClient(client -> Shaders.use(Path.of(SHADERS)));
 		try (TestSingleplayerContext game = context.worldBuilder().create()) {
 			game.getServer().runOnServer(server -> check(server, commands));
@@ -51,6 +56,32 @@ public class Director implements FabricClientGameTest {
 			film(context, game, commands, frames);
 			System.out.println("CUBIXBUILD done");
 		}
+	}
+
+	private static void useTextures(ClientGameTestContext context, Path pack) {
+		String id = "file/" + pack.getFileName();
+		List<CompletableFuture<Void>> loading = new ArrayList<>();
+		context.runOnClient(client -> {
+			Path folder = client.getResourcePackDirectory();
+			try {
+				Files.createDirectories(folder);
+				Files.copy(pack, folder.resolve(pack.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+			} catch (IOException error) {
+				throw new RuntimeException(error);
+			}
+			var packs = client.getResourcePackRepository();
+			packs.reload();
+			if (!packs.isAvailable(id)) throw new IllegalStateException("The game cannot read the texture pack " + pack);
+			packs.addPack(id);
+			loading.add(client.reloadResourcePacks());
+		});
+		context.waitFor(client -> loading.getFirst().isDone(), TEXTURE_TICKS);
+		context.waitTicks(SETTLE_TICKS);
+		context.runOnClient(client -> {
+			loading.getFirst().join();
+			if (!client.getResourcePackRepository().getSelectedIds().contains(id))
+				throw new IllegalStateException("The game refused the texture pack " + pack);
+		});
 	}
 
 	private void film(ClientGameTestContext context, TestSingleplayerContext game, List<String> commands, List<Frame> frames) {

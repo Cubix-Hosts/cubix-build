@@ -97,6 +97,12 @@ It builds in its own new world only. It does not connect to a server.
   [Minecraft EULA](https://www.minecraft.net/eula) and follow the
   [usage guidelines](https://www.minecraft.net/usage-guidelines) when you use it.
 
+## Textures
+
+Give `textures` the path of a resource pack, as a zip file for the game version of this tool. The path starts at the
+folder where you run the command. Each pack has its own license. [Faithful 64x](https://modrinth.com/resourcepack/faithful-64x)
+allows videos when you credit it with a link.
+
 ## License
 
 [MIT](LICENSE) for the code in this repository. Made by [Cubix Hosts](https://cubixhosts.com), Minecraft server hosting.
