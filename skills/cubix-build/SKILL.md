@@ -55,6 +55,9 @@ shots: [
 ```
 
 - `reveal` lets the world build itself on camera. Start with about a third, because an empty sky is a weak start.
+- `commands` run before the first picture of a shot, and the world then gets 60 ticks to settle. Use them to place mobs.
+- `actions: [{ at: 0.2, commands: [...] }]` run while the camera films. Use them for an explosion or a launch, or the
+  film starts when it is already over. `look` lets the world settle before each picture, so check motion with `film`.
 - `orbit` circles and `fly` moves in a line. A camera can also be your own function of `t`, from 0 to 1.
 - The sun sets in the west. Film from the east to have the glow behind the build.
 - With shaders, `time: [12050, 12550]` is a warm sunset. After 12700 walls are almost black.

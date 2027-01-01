@@ -64,6 +64,8 @@ export function compile<Stage extends string>(build: Build<Stage>): CompiledBuil
       if (now !== time) commands.push(`time set ${now}`)
       time = now
       if (index === 0) commands.push(...(shot.commands ?? []))
+      for (const action of shot.actions ?? [])
+        if (index === Math.max(1, Math.round(action.at * (length - 1)))) commands.push(...action.commands)
       const { eye, look } = shot.camera(t)
       frames.push({
         shot: shot.name,

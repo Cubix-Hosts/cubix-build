@@ -21,6 +21,13 @@ export interface Mark<Stage extends string> {
   share?: number
 }
 
+export interface Action {
+  /** 0 is the start of the shot and 1 is its end. At 0 it runs before the second picture. */
+  at: number
+  /** Game commands without the slash. Their positions do not use the origin. */
+  commands: string[]
+}
+
 export interface Shot<Stage extends string = string> {
   /** Letters, digits and dashes. It names the pictures. */
   name: string
@@ -32,6 +39,8 @@ export interface Shot<Stage extends string = string> {
   reveal?: Mark<Stage>[]
   /** Game commands without the slash, run as the shot starts. Their positions do not use the origin. */
   commands?: string[]
+  /** Commands that run while the camera films, such as an explosion. The world gets no time to settle after them. */
+  actions?: Action[]
   /** 20 is normal speed and 0 freezes the world. */
   ticksPerSecond?: number
 }
