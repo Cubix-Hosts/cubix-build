@@ -14,9 +14,9 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 You need [Bun](https://bun.sh), and macOS or Linux. You do not need a graphics card.
 
 ```bash
-git clone https://github.com/cubix-hosts/cubix-build
-cd cubix-build && bun install
-bun src/cli.ts look examples/house.ts
+mkdir my-builds && cd my-builds && bun init -y
+bun add github:cubix-hosts/cubix-build
+bunx cubix-build look node_modules/cubix-build/examples/house.ts --out house
 ```
 
 The first run downloads Java 25, the game, the mods and the shaders into `~/.cache/cubix-build`. Then it prints the
@@ -26,6 +26,8 @@ On Debian and Ubuntu it installs the system packages that it needs when it runs 
 ones are missing. On macOS a game window opens while it works, so somebody has to be signed in on the screen.
 
 ## Write a build
+
+Save this as `build.ts` and run `bunx cubix-build look build.ts`:
 
 ```ts
 import { blend, defineBuild } from 'cubix-build'
@@ -48,10 +50,10 @@ export default defineBuild({
 | `film build.ts` | Builds it and saves every frame of your shots, 30 for each second |
 | `setup` | Downloads everything now. `look` and `film` also do it |
 
-To make a video from the frames of one shot:
+To make a video from the frames of one shot, such as the `circle` that a build without shots gets:
 
 ```bash
-ffmpeg -framerate 30 -i cubix-build-out/castle/film/pictures/build-%05d.png -pix_fmt yuv420p build.mp4
+ffmpeg -framerate 30 -i cubix-build-out/build/film/pictures/circle-%05d.png -pix_fmt yuv420p build.mp4
 ```
 
 ## For agents
