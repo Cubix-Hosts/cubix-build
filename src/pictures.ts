@@ -32,6 +32,7 @@ export async function takePictures({
   await Bun.write(join(folder, 'frames.txt'), lines.join('\n'))
 
   const [width, height] = size
+  console.log('Starting the game. The first start downloads it and takes a few minutes')
   const game = Bun.spawn([...screen(size), './gradlew', 'runClientGameTest', '--no-daemon', '--console=plain'], {
     cwd: studio.mod,
     env: {
@@ -47,13 +48,26 @@ export async function takePictures({
     },
     stdout: 'pipe',
     stderr: 'pipe',
+    detached: true,
   })
+  const stop = () => stopAll(game.pid)
+  const handleInterrupt = () => {
+    stop()
+    process.exit(130)
+  }
+  process.once('SIGINT', handleInterrupt)
+  process.once('SIGTERM', handleInterrupt)
   const log = Bun.file(join(folder, 'game.log')).writer()
   const wrong: string[] = []
   let isDone = false
+  let cannotDraw = false
   const follow = async (stream: ReadableStream<Uint8Array>) => {
     for await (const line of linesOf(stream)) {
       log.write(`${line}\n`)
+      if (line.includes(noDrawing)) {
+        cannotDraw = true
+        stop()
+      }
       const [, news] = line.match(/CUBIXBUILD (.*)$/) ?? []
       if (!news) continue
       if (news === 'done') isDone = true
@@ -64,6 +78,9 @@ export async function takePictures({
   await Promise.all([follow(game.stdout), follow(game.stderr)])
   await game.exited
   await log.end()
+  process.off('SIGINT', handleInterrupt)
+  process.off('SIGTERM', handleInterrupt)
+  if (cannotDraw) throw new Error(`The game cannot draw on this machine. Read ${join(folder, 'game.log')}`)
   if (wrong.length) throw new Error(`The game does not know these commands:\n${wrong.slice(0, 20).join('\n')}`)
   if (!isDone) throw new Error(`The game stopped early. Read ${join(folder, 'game.log')}`)
   return pictures
@@ -79,6 +96,18 @@ export async function makeSheet({ frames, folder, studio }: { frames: Frame[]; f
 }
 
 const isMac = process.platform === 'darwin'
+
+/** After this line the game shows an error window and waits for a click that never comes. */
+const noDrawing = 'Failed to create backend OpenGL'
+
+/** The game runs several processes deep, so this stops its whole process group. */
+function stopAll(pid: number) {
+  try {
+    process.kill(-pid, 'SIGTERM')
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error
+  }
+}
 
 function screen([width, height]: readonly [number, number]) {
   if (isMac) return []

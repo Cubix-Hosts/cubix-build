@@ -15,7 +15,7 @@ const versions = {
     'ComplementaryUnbound.zip': 'R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip',
   },
 }
-const linuxPackages = ['xvfb', 'xauth', 'mesa-vulkan-drivers', 'libgl1-mesa-dri', 'git', 'curl']
+const linuxPackages = ['xvfb', 'xauth', 'mesa-vulkan-drivers', 'libgl1-mesa-dri', 'libegl1', 'git', 'curl', 'ca-certificates']
 const modFiles = {
   'Director.java': 'java/cubixbuild',
   'ShaderClock.java': 'java/cubixbuild/mixin',
