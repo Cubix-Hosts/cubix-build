@@ -75,7 +75,8 @@ public class Director implements FabricClientGameTest {
 			packs.addPack(id);
 			loading.add(client.reloadResourcePacks());
 		});
-		context.waitFor(client -> loading.getFirst().isDone() && client.getOverlay() == null, TEXTURE_TICKS);
+		context.waitFor(client -> loading.getFirst().isDone(), TEXTURE_TICKS);
+		context.waitTicks(SETTLE_TICKS);
 		context.runOnClient(client -> {
 			loading.getFirst().join();
 			if (!client.getResourcePackRepository().getSelectedIds().contains(id))
