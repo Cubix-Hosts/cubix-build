@@ -72,6 +72,26 @@ describe('compile', () => {
     expect(placedAt(29)).toBe(10)
   })
 
+  test('runs commands before the first picture and actions while the camera films', () => {
+    const { commands, frames } = compile(
+      defineBuild({
+        stages: ['rock'],
+        build: (world) => world.place('rock', [0, 0, 0], 'stone'),
+        shots: [
+          {
+            name: 'boom',
+            seconds: 1,
+            camera: still,
+            commands: ['summon cow'],
+            actions: [{ at: 0, commands: ['summon pig'] }, { at: 0.5, commands: ['summon tnt'] }],
+          },
+        ],
+      }),
+    )
+    const firstWith = (command: string) => frames.findIndex((frame) => commands.slice(0, frame.commands).includes(command))
+    expect(['summon cow', 'summon pig', 'summon tnt'].map(firstWith)).toEqual([0, 1, 15])
+  })
+
   test('looks north with yaw 180', () => {
     const { frames } = compile(
       defineBuild({
