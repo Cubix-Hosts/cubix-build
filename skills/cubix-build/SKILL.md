@@ -60,6 +60,7 @@ shots: [
   film starts when it is already over. `look` lets the world settle before each picture, so check motion with `film`.
 - `orbit` circles and `fly` moves in a line. A camera can also be your own function of `t`, from 0 to 1.
 - The sun sets in the west. Film from the east to have the glow behind the build.
+- `textures: './pack.zip'` uses a resource pack. Read its license before you publish a film with it.
 - With shaders, `time: [12050, 12550]` is a warm sunset. After 12700 walls are almost black.
 
 ## What makes a build look good

@@ -55,6 +55,8 @@ export interface Build<Stage extends string = string> {
   size?: readonly [width: number, height: number]
   /** On by default. Give the path of another pack, or `false` for the plain game. */
   shaders?: boolean | string
+  /** The path of a resource pack, as a zip file. Without it, the game uses its own textures. */
+  textures?: string
   /** Where [0, 0, 0] of your blocks is in the game. The default is on the grass: [0, -60, 0]. */
   origin?: Point
   /** How far the game draws, in chunks of 16 blocks. The default fits the build. */
