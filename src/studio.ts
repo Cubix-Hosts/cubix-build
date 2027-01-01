@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { appendFile, copyFile, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -15,9 +15,20 @@ const versions = {
     'ComplementaryUnbound.zip': 'R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip',
   },
 }
-const linuxPackages = ['xvfb', 'xauth', 'mesa-vulkan-drivers', 'libgl1-mesa-dri', 'libegl1', 'git', 'curl', 'ca-certificates']
+const linuxPackages = [
+  'xvfb',
+  'xauth',
+  'mesa-vulkan-drivers',
+  'libgl1-mesa-dri',
+  'libegl1',
+  'procps',
+  'git',
+  'curl',
+  'ca-certificates',
+]
 const modFiles = {
   'Director.java': 'java/cubixbuild',
+  'ErrorWindow.java': 'java/cubixbuild/mixin',
   'ShaderClock.java': 'java/cubixbuild/mixin',
   'fabric.mod.json': 'resources',
   'cubixbuild.mixins.json': 'resources',
@@ -34,6 +45,10 @@ fabricApi {
 }
 `
 const isMac = process.platform === 'darwin'
+
+/** These end a download that brings nothing for a minute. A slow one goes on. */
+const curlStall = ['--connect-timeout', '30', '--speed-limit', '1', '--speed-time', '60']
+const gitStall = ['-c', 'http.lowSpeedLimit=1', '-c', 'http.lowSpeedTime=60']
 
 /** The folder with Java, the game, the shaders and the camera. All builds share it. */
 export class Studio {
@@ -59,11 +74,12 @@ export class Studio {
   }
 
   private async installPackages() {
+    if (!Bun.which('dpkg')) throw new Error('On Linux, cubix-build needs Debian, Ubuntu or a system made from them')
     const missing = []
     for (const name of linuxPackages) if (!(await succeeds(['dpkg', '-s', name]))) missing.push(name)
     if (!missing.length) return
-    if (process.getuid?.() !== 0 || !Bun.which('apt-get'))
-      throw new Error(`Install these packages first: ${missing.join(' ')}`)
+    if (process.getuid?.() !== 0)
+      throw new Error(`Install the missing packages first:\n  sudo apt-get update && sudo apt-get install -y ${missing.join(' ')}`)
     console.log('Installing', missing.join(', '))
     await run(['apt-get', 'update', '-qq'])
     await run(['apt-get', 'install', '-y', '-qq', ...missing])
@@ -76,8 +92,10 @@ export class Studio {
     const chip = process.arch === 'arm64' ? 'aarch64' : 'x64'
     const archive = join(this.folder, 'jdk.tar.gz')
     await this.download(archive, `https://api.adoptium.net/v3/binary/latest/${versions.java}/ga/${system}/${chip}/jdk/hotspot/normal/eclipse`)
-    mkdirSync(join(this.folder, 'jdk'), { recursive: true })
-    await run(['tar', '-xzf', archive, '-C', join(this.folder, 'jdk'), '--strip-components=1'])
+    const unpacked = join(this.folder, 'jdk.part')
+    mkdirSync(unpacked, { recursive: true })
+    await run(['tar', '-xzf', archive, '-C', unpacked, '--strip-components=1'])
+    renameSync(unpacked, join(this.folder, 'jdk'))
     rmSync(archive)
   }
 
@@ -85,7 +103,7 @@ export class Studio {
     const settings = join(this.mod, 'build.gradle')
     if (!existsSync(settings)) {
       console.log('Getting the Fabric example mod')
-      await run(['git', 'clone', '-q', '-b', versions.game, 'https://github.com/FabricMC/fabric-example-mod', this.mod])
+      await run(['git', ...gitStall, 'clone', '-q', '-b', versions.game, 'https://github.com/FabricMC/fabric-example-mod', this.mod])
       await run(['git', '-C', this.mod, 'checkout', '-q', versions.exampleCommit])
     }
     if (!(await readFile(settings, 'utf8')).includes('configureTests')) await appendFile(settings, gradle)
@@ -94,7 +112,7 @@ export class Studio {
   private async download(path: string, address: string) {
     if (existsSync(path)) return
     mkdirSync(join(path, '..'), { recursive: true })
-    await run(['curl', '-fsSL', '--retry', '3', '-o', `${path}.part`, address])
+    await run(['curl', '-fsSL', '--retry', '3', ...curlStall, '-o', `${path}.part`, address])
     await run(['mv', `${path}.part`, path])
   }
 

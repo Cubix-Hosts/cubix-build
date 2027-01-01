@@ -12,6 +12,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -33,15 +34,18 @@ public class Director implements FabricClientGameTest {
 	private static final int FPS = 30;
 	private static final int SETTLE_TICKS = 60;
 	private static final int TEXTURE_TICKS = 20 * 60 * 3;
+	private static final int ALIVE_MS = 10_000;
 
 	private record Frame(String picture, boolean settles, int commands, double ticksPerSecond, String seconds, double[] camera) {}
 
 	private int ran = 0;
+	private long saidAlive = 0;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		List<String> commands = lines("commands.txt");
 		List<Frame> frames = lines("frames.txt").stream().map(Director::parse).toList();
+		ClientTickEvents.END_CLIENT_TICK.register(client -> sayAlive());
 		context.getInput().resizeWindow(WIDTH, HEIGHT);
 		context.runOnClient(client -> {
 			client.options.vignette().set(false);
@@ -56,6 +60,14 @@ public class Director implements FabricClientGameTest {
 			film(context, game, commands, frames);
 			System.out.println("CUBIXBUILD done");
 		}
+	}
+
+	/** The tool stops a game that is silent for too long, and one picture can take minutes on a slow machine. */
+	private void sayAlive() {
+		long now = System.currentTimeMillis();
+		if (now - saidAlive < ALIVE_MS) return;
+		saidAlive = now;
+		System.out.println("CUBIXBUILD alive");
 	}
 
 	private static void useTextures(ClientGameTestContext context, Path pack) {
