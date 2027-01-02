@@ -56,7 +56,7 @@ export async function takePictures({
   const wrong: string[] = []
   let isDone = false
   let isDownloading = true
-  let downloaded = 0
+  let downloaded = sizeOf(studio.folder)
   let stopping: Promise<void> | undefined
   let silence: Timer | undefined
   const stop = (reason: string) => {
@@ -70,8 +70,8 @@ export async function takePictures({
     clearTimeout(silence)
     silence = setTimeout(handleSilence, silentMinutes * 60_000)
   }
-  const handleSilence = async () => {
-    const size = isDownloading ? await sizeOf(studio.folder) : downloaded
+  const handleSilence = () => {
+    const size = isDownloading ? sizeOf(studio.folder) : downloaded
     if (size === downloaded) return stop(`Nothing happened for ${silentMinutes} minutes, so the game was stopped`)
     downloaded = size
     expectNews()

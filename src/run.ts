@@ -12,25 +12,30 @@ export async function succeeds(command: string[]) {
   }
 }
 
-/** The size of a folder in KB. */
-export async function sizeOf(folder: string) {
-  return parseInt(await new Response(Bun.spawn(['du', '-sk', folder], { stderr: 'ignore' }).stdout).text())
+/** The size of a folder in KB, also behind a link. */
+export function sizeOf(folder: string) {
+  return parseInt(Bun.spawnSync(['du', '-sk', `${folder}/.`]).stdout.toString())
 }
 
 /** Stops a process and everything that it started. Gradle leaves its process group, so this goes by the parents. */
 export async function stopTree(pid: number) {
-  const family = await familyOf(pid)
-  for (const member of family) signal(member, 'SIGTERM')
-  for (let waits = 0; waits < 50 && family.some((member) => signal(member, 0)); waits++) await Bun.sleep(100)
+  const family = new Set([pid])
+  const asked = new Set<number>()
+  for (let waits = 0; waits < 50; waits++) {
+    addChildren(family)
+    for (const member of family) if (!asked.has(member)) signal(member, 'SIGTERM')
+    for (const member of family) asked.add(member)
+    if (![...family].some((member) => signal(member, 0))) return
+    await Bun.sleep(100)
+  }
   for (const member of family) signal(member, 'SIGKILL')
 }
 
-async function familyOf(pid: number) {
-  const table = await new Response(Bun.spawn(['ps', '-A', '-o', 'pid=', '-o', 'ppid=']).stdout).text()
+/** Gradle can start one more process while it stops, so this runs again until all are gone. */
+function addChildren(family: Set<number>) {
+  const table = Bun.spawnSync(['ps', '-A', '-o', 'pid=', '-o', 'ppid=']).stdout.toString()
   const rows = table.trim().split('\n').map((row) => row.trim().split(/\s+/).map(Number))
-  const family = [pid]
-  for (const member of family) for (const [child, parent] of rows) if (child && parent === member) family.push(child)
-  return family
+  for (const member of family) for (const [child, parent] of rows) if (child && parent === member) family.add(child)
 }
 
 /** Signal 0 only asks if the process is there. */

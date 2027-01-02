@@ -37,7 +37,7 @@ On Debian and Ubuntu it installs the system packages that it needs when it runs 
 that installs the missing ones. On macOS a game window opens while it works, so somebody has to be signed in on the
 screen.
 
-It stops by itself when nothing happens for 5 minutes, and names the log of the game. Ctrl+C stops the game too.
+It stops by itself when nothing happens for 5 to 10 minutes, and names the log of the game. Ctrl+C stops the game too.
 
 ## Write a build
 
