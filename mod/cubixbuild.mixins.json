@@ -2,5 +2,5 @@
   "required": false,
   "package": "cubixbuild.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["ShaderClock"]
+  "client": ["ErrorWindow", "ShaderClock"]
 }

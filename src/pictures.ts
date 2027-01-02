@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Build } from './build'
 import { type CompiledBuild, type Frame, frameLine, pictureOf } from './compile'
-import { run } from './run'
+import { run, sizeOf, stopTree } from './run'
 import type { Studio } from './studio'
 
 /** Starts the game, builds the world and saves one picture for each frame into `<folder>/pictures`. */
@@ -32,6 +32,7 @@ export async function takePictures({
   await Bun.write(join(folder, 'frames.txt'), lines.join('\n'))
 
   const [width, height] = size
+  console.log('Starting the game. The first time it downloads about 1 GB, which takes some minutes')
   const game = Bun.spawn([...screen(size), './gradlew', 'runClientGameTest', '--no-daemon', '--console=plain'], {
     cwd: studio.mod,
     env: {
@@ -47,25 +48,60 @@ export async function takePictures({
     },
     stdout: 'pipe',
     stderr: 'pipe',
+    detached: true,
   })
-  const log = Bun.file(join(folder, 'game.log')).writer()
+  const logFile = join(folder, 'game.log')
+  const log = Bun.file(logFile).writer()
+  const errors: string[] = []
   const wrong: string[] = []
   let isDone = false
+  let isDownloading = true
+  let downloaded = sizeOf(studio.folder)
+  let stopping: Promise<void> | undefined
+  let silence: Timer | undefined
+  const stop = (reason: string) => {
+    if (stopping) return
+    errors.push(reason)
+    stopping = stopTree(game.pid)
+  }
+  const handleSignal = () => stop('Stopped')
+  for (const signal of stopSignals) process.on(signal, handleSignal)
+  const expectNews = () => {
+    clearTimeout(silence)
+    silence = setTimeout(handleSilence, silentMinutes * 60_000)
+  }
+  const handleSilence = () => {
+    const size = isDownloading ? sizeOf(studio.folder) : downloaded
+    if (size === downloaded) return stop(`Nothing happened for ${silentMinutes} minutes, so the game was stopped`)
+    downloaded = size
+    expectNews()
+  }
+  expectNews()
   const follow = async (stream: ReadableStream<Uint8Array>) => {
     for await (const line of linesOf(stream)) {
       log.write(`${line}\n`)
+      if (line === gameStarts) {
+        isDownloading = false
+        expectNews()
+      }
       const [, news] = line.match(/CUBIXBUILD (.*)$/) ?? []
       if (!news) continue
+      expectNews()
+      if (news === 'alive') continue
       if (news === 'done') isDone = true
+      else if (news.startsWith('error ')) errors.push(news.slice(6))
       else if (news.startsWith('wrong ')) wrong.push(news.slice(6))
       else if (isWorthSaying(news)) console.log(news)
     }
   }
   await Promise.all([follow(game.stdout), follow(game.stderr)])
   await game.exited
+  await stopping
+  clearTimeout(silence)
+  for (const signal of stopSignals) process.off(signal, handleSignal)
   await log.end()
   if (wrong.length) throw new Error(`The game does not know these commands:\n${wrong.slice(0, 20).join('\n')}`)
-  if (!isDone) throw new Error(`The game stopped early. Read ${join(folder, 'game.log')}`)
+  if (!isDone) throw new Error([...errors, `The game stopped early. Read ${logFile}`].join('\n'))
   return pictures
 }
 
@@ -79,6 +115,11 @@ export async function makeSheet({ frames, folder, studio }: { frames: Frame[]; f
 }
 
 const isMac = process.platform === 'darwin'
+const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
+
+/** Before this line Gradle downloads the game. A slow download says nothing for a long time, but its folder grows. */
+const gameStarts = '> Task :runClientGameTest'
+const silentMinutes = 5
 
 function screen([width, height]: readonly [number, number]) {
   if (isMac) return []
