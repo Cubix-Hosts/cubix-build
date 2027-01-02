@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import type { Build } from './build'
 import { type CompiledBuild, type Frame, frameLine, pictureOf } from './compile'
 import { run, sizeOf, stopTree } from './run'
@@ -39,8 +39,7 @@ export async function takePictures({
       ...process.env,
       ...studio.environment,
       ...linuxDrawing(),
-      ...shaderSettings({ build, studio }),
-      ...textureSettings(build),
+      ...gameSettings({ build, studio }),
       CUBIXBUILD_DIR: folder,
       CUBIXBUILD_WIDTH: String(width),
       CUBIXBUILD_HEIGHT: String(height),
@@ -143,19 +142,34 @@ function linuxDrawing() {
   return { XDG_RUNTIME_DIR: folder, LIBGL_ALWAYS_SOFTWARE: '1', SDL_VIDEO_X11_FORCE_EGL: '1', SDL_VIDEO_FORCE_EGL: '1' }
 }
 
-function shaderSettings({ build, studio }: { build: Build; studio: Studio }) {
+type StudioFiles = Pick<Studio, 'defaultShaders' | 'shaderMods'>
+
+/** What the build asks of the game, as the environment that the camera reads. */
+export function gameSettings({ build, studio }: { build: Build; studio: StudioFiles }) {
+  return { ...shaderSettings({ build, studio }), ...textureSettings(build), ...modSettings({ build, studio }) }
+}
+
+function shaderSettings({ build, studio }: { build: Build; studio: StudioFiles }) {
   if (build.shaders === false) return {}
+  const settings = Object.entries(build.shaderSettings ?? {}).map(([name, value]) => `${name}=${value}`)
   return {
     CUBIXBUILD_SHADERS: typeof build.shaders === 'string' ? resolve(build.shaders) : studio.defaultShaders,
-    JAVA_TOOL_OPTIONS: `-Dfabric.addMods=${studio.shaderMods}`,
+    CUBIXBUILD_SHADER_SETTINGS: settings.join('\n'),
   }
+}
+
+function modSettings({ build, studio }: { build: Build; studio: StudioFiles }) {
+  const mods = (build.mods ?? []).map((mod) => resolve(mod))
+  for (const mod of mods) if (!existsSync(mod)) throw new Error(`There is no mod at ${mod}`)
+  if (build.shaders !== false) mods.unshift(studio.shaderMods)
+  return mods.length ? { JAVA_TOOL_OPTIONS: `-Dfabric.addMods=${mods.join(delimiter)}` } : {}
 }
 
 function textureSettings({ textures }: Build) {
   if (!textures) return {}
-  const pack = resolve(textures)
-  if (!existsSync(pack)) throw new Error(`There is no texture pack at ${pack}`)
-  return { CUBIXBUILD_TEXTURES: pack }
+  const packs = [textures].flat().map((pack) => resolve(pack))
+  for (const pack of packs) if (!existsSync(pack)) throw new Error(`There is no texture pack at ${pack}`)
+  return { CUBIXBUILD_TEXTURES: packs.join(delimiter) }
 }
 
 function isWorthSaying(news: string) {

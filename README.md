@@ -77,7 +77,8 @@ Copy the folder into the skills of your agent, or tell it to read the file.
 
 ## Shaders
 
-Shaders are on by default. Turn them off with `shaders: false`, or give the path of another pack.
+Shaders are on by default. Turn them off with `shaders: false`, or give the path of another pack. Change the settings of
+the pack with `shaderSettings`, by the names in its files, such as `{ LIGHT_NIGHT_I: '2.00' }` for a brighter night.
 
 The tool downloads [Iris](https://modrinth.com/mod/iris), [Sodium](https://modrinth.com/mod/sodium) and
 [Complementary Unbound](https://modrinth.com/shader/complementary-unbound) from Modrinth. None of them is in this
@@ -113,9 +114,23 @@ It builds in its own new world only. It does not connect to a server.
 
 ## Textures
 
-Give `textures` the path of a resource pack, as a zip file for the game version of this tool. The path starts at the
-folder where you run the command. Each pack has its own license. [Faithful 64x](https://modrinth.com/resourcepack/faithful-64x)
-allows videos when you credit it with a link.
+Give `textures` the path of a resource pack, as a zip file for the game version of this tool. For more than one, give a
+list. A later pack wins over an earlier one. The path starts at the folder where you run the command. Each pack has its
+own license. [Faithful 64x](https://modrinth.com/resourcepack/faithful-64x) allows videos when you credit it with a link.
+
+## Mods and your own sky
+
+Give `mods` a list of paths to Fabric mods, as jar files for the game version of this tool.
+
+[Nuit](https://modrinth.com/mod/nuit) draws a sky from a resource pack, which you give in `textures`. Shader packs often
+repaint such a sky. The tool draws it in another step, so its picture shows with shaders too. With Complementary, turn
+its own clouds off, or they cover the sky:
+
+```ts
+textures: ['./my-sky.zip'],
+mods: ['./nuit.jar'],
+shaderSettings: { CLOUD_STYLE_DEFINE: '0' },
+```
 
 ## License
 

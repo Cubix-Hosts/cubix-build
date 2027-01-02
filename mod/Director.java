@@ -1,5 +1,6 @@
 package cubixbuild;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 public class Director implements FabricClientGameTest {
 	private static final Path HOME = Path.of(System.getenv("CUBIXBUILD_DIR"));
 	private static final String SHADERS = System.getenv("CUBIXBUILD_SHADERS");
+	private static final String SHADER_SETTINGS = System.getenv().getOrDefault("CUBIXBUILD_SHADER_SETTINGS", "");
 	private static final String TEXTURES = System.getenv("CUBIXBUILD_TEXTURES");
 	private static final int WIDTH = Integer.parseInt(System.getenv("CUBIXBUILD_WIDTH"));
 	private static final int HEIGHT = Integer.parseInt(System.getenv("CUBIXBUILD_HEIGHT"));
@@ -51,8 +53,11 @@ public class Director implements FabricClientGameTest {
 			client.options.vignette().set(false);
 			client.options.renderDistance().set(VIEW);
 		});
-		if (TEXTURES != null) useTextures(context, Path.of(TEXTURES));
-		if (SHADERS != null) context.runOnClient(client -> Shaders.use(Path.of(SHADERS)));
+		if (TEXTURES != null) for (String pack : TEXTURES.split(File.pathSeparator)) useTextures(context, Path.of(pack));
+		if (SHADERS != null) context.runOnClient(client -> {
+			Shaders.keepSkyColors(client);
+			Shaders.use(Path.of(SHADERS));
+		});
 		try (TestSingleplayerContext game = context.worldBuilder().create()) {
 			game.getServer().runOnServer(server -> check(server, commands));
 			game.getServer().runCommand("gamerule send_command_feedback false");
@@ -173,6 +178,7 @@ public class Director implements FabricClientGameTest {
 				String name = pack.getFileName().toString();
 				Files.createDirectories(folder);
 				Files.copy(pack, folder.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+				Files.writeString(folder.resolve(name + ".txt"), SHADER_SETTINGS);
 				Object config = iris.getMethod("getIrisConfig").invoke(null);
 				config.getClass().getMethod("setShaderPackName", String.class).invoke(config, name);
 				config.getClass().getMethod("setShadersEnabled", boolean.class).invoke(config, true);
@@ -181,6 +187,20 @@ public class Director implements FabricClientGameTest {
 				if (!name.equals(iris.getMethod("getCurrentPackName").invoke(null)))
 					throw new IllegalStateException("Iris could not load " + name);
 			} catch (ReflectiveOperationException | IOException error) {
+				throw new RuntimeException(error);
+			}
+		}
+
+		/** Nuit draws in the sky step of a shader pack, which often repaints it. The glint step shows a picture as it is. */
+		static void keepSkyColors(Minecraft client) {
+			try {
+				var program = Class.forName("me.flashyreese.mods.nuit.IrisCompat").getDeclaredField("skyTexturedProgram");
+				program.setAccessible(true);
+				program.set(null, Class.forName("net.irisshaders.iris.api.v0.IrisProgram").getField("ARMOR_GLINT").get(null));
+				client.options.glintStrength().set(1.0);
+			} catch (ClassNotFoundException noSkyMod) {
+				return;
+			} catch (ReflectiveOperationException error) {
 				throw new RuntimeException(error);
 			}
 		}
