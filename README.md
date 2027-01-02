@@ -27,7 +27,7 @@ first runs of the house, measured on January 2, 2027 on Linux without a graphics
 
 | Machine | Time |
 | --- | --- |
-| 4 processor cores, fast connection | 4 to 5 minutes |
+| 4 processor cores, fast connection | 3 to 5 minutes |
 | 2 processor cores and 4 GB of memory, fast connection | 8 minutes |
 | 4 processor cores, connection of 8 Mbit/s | 25 minutes |
 

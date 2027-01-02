@@ -101,8 +101,17 @@ export async function takePictures({
   for (const signal of stopSignals) process.off(signal, handleSignal)
   await log.end()
   if (wrong.length) throw new Error(`The game does not know these commands:\n${wrong.slice(0, 20).join('\n')}`)
+  if (isDownloading && !errors.length) errors.push(...problemsOf(await Bun.file(logFile).text()))
   if (!isDone) throw new Error([...errors, `The game stopped early. Read ${logFile}`].join('\n'))
   return pictures
+}
+
+/** Gradle indents each cause below its effect, so the deepest line says what really went wrong. */
+export function problemsOf(log: string) {
+  const causes = log.match(/^ +> .+$/gm) ?? []
+  const [deepest] = causes.sort((one, other) => other.indexOf('>') - one.indexOf('>'))
+  if (!deepest) return []
+  return [`Could not get the game ready: ${deepest.trim().slice(2)}`, 'Run it again later. It keeps what it has downloaded']
 }
 
 /** Puts pictures on one sheet, small enough for an agent to look at. */

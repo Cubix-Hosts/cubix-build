@@ -40,7 +40,9 @@ jobs:
       - run: |
           mkdir my-builds && cd my-builds && bun init -y
           bun add "$PACKAGE"
-          bunx cubix-build look node_modules/cubix-build/examples/house.ts --out house
+          look() { bunx cubix-build look node_modules/cubix-build/examples/house.ts --out house; }
+          # Maven Central sometimes refuses the shared addresses of GitHub for a while
+          look || { grep -q 'Too Many Requests' house/look/game.log && sleep 180 && look; }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
