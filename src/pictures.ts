@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Build } from './build'
 import { type CompiledBuild, type Frame, frameLine, pictureOf } from './compile'
-import { run, stopTree } from './run'
+import { run, sizeOf, stopTree } from './run'
 import type { Studio } from './studio'
 
 /** Starts the game, builds the world and saves one picture for each frame into `<folder>/pictures`. */
@@ -55,6 +55,8 @@ export async function takePictures({
   const errors: string[] = []
   const wrong: string[] = []
   let isDone = false
+  let isDownloading = true
+  let downloaded = 0
   let stopping: Promise<void> | undefined
   let silence: Timer | undefined
   const stop = (reason: string) => {
@@ -66,12 +68,22 @@ export async function takePictures({
   for (const signal of stopSignals) process.on(signal, handleSignal)
   const expectNews = () => {
     clearTimeout(silence)
-    silence = setTimeout(stop, silentMinutes * 60_000, `The game did nothing for ${silentMinutes} minutes, so it was stopped`)
+    silence = setTimeout(handleSilence, silentMinutes * 60_000)
   }
+  const handleSilence = async () => {
+    const size = isDownloading ? await sizeOf(studio.folder) : downloaded
+    if (size === downloaded) return stop(`Nothing happened for ${silentMinutes} minutes, so the game was stopped`)
+    downloaded = size
+    expectNews()
+  }
+  expectNews()
   const follow = async (stream: ReadableStream<Uint8Array>) => {
     for await (const line of linesOf(stream)) {
       log.write(`${line}\n`)
-      if (line === gameStarts) expectNews()
+      if (line === gameStarts) {
+        isDownloading = false
+        expectNews()
+      }
       const [, news] = line.match(/CUBIXBUILD (.*)$/) ?? []
       if (!news) continue
       expectNews()
@@ -105,7 +117,7 @@ export async function makeSheet({ frames, folder, studio }: { frames: Frame[]; f
 const isMac = process.platform === 'darwin'
 const stopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
 
-/** Before this line Gradle downloads the game, which can be slow and silent. It has its own time limits. */
+/** Before this line Gradle downloads the game. A slow download says nothing for a long time, but its folder grows. */
 const gameStarts = '> Task :runClientGameTest'
 const silentMinutes = 5
 

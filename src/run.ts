@@ -12,6 +12,11 @@ export async function succeeds(command: string[]) {
   }
 }
 
+/** The size of a folder in KB. */
+export async function sizeOf(folder: string) {
+  return parseInt(await new Response(Bun.spawn(['du', '-sk', folder], { stderr: 'ignore' }).stdout).text())
+}
+
 /** Stops a process and everything that it started. Gradle leaves its process group, so this goes by the parents. */
 export async function stopTree(pid: number) {
   const family = await familyOf(pid)
