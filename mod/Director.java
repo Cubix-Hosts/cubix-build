@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.ParseContext;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /** Runs commands.txt, moves the camera along frames.txt and saves one picture for each line of it. */
@@ -46,6 +47,7 @@ public class Director implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			client.options.vignette().set(false);
 			client.options.renderDistance().set(VIEW);
+			client.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
 		});
 		if (TEXTURES != null) useTextures(context, Path.of(TEXTURES));
 		if (SHADERS != null) context.runOnClient(client -> Shaders.use(Path.of(SHADERS)));
