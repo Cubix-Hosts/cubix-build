@@ -32,7 +32,7 @@ export async function takePictures({
   await Bun.write(join(folder, 'frames.txt'), lines.join('\n'))
 
   const [width, height] = size
-  console.log('Starting the game. The first time it downloads a lot, which takes some minutes')
+  console.log('Starting the game. The first time it downloads about 1 GB, which takes some minutes')
   const game = Bun.spawn([...screen(size), './gradlew', 'runClientGameTest', '--no-daemon', '--console=plain'], {
     cwd: studio.mod,
     env: {

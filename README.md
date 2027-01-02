@@ -11,7 +11,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## Start
 
-You need [Bun](https://bun.sh), and macOS or Linux. You do not need a graphics card.
+You need [Bun](https://bun.sh), and macOS, Debian or Ubuntu. You do not need a graphics card.
 
 ```bash
 mkdir my-builds && cd my-builds && bun init -y
@@ -22,8 +22,22 @@ bunx cubix-build look node_modules/cubix-build/examples/house.ts --out house
 The first run downloads Java 25, the game, the mods and the shaders into `~/.cache/cubix-build`. Then it prints the
 path of `sheet.jpg`, with four pictures of a house.
 
-On Debian and Ubuntu it installs the system packages that it needs when it runs as root. Otherwise it tells you which
-ones are missing. On macOS a game window opens while it works, so somebody has to be signed in on the screen.
+**The first run downloads about 1.1 GB and keeps 1.5 GB on the disk.** It says little while it downloads. These are
+first runs of the house, measured on January 2, 2027 on Linux without a graphics card:
+
+| Machine | Time |
+| --- | --- |
+| 4 processor cores, fast connection | 4 to 5 minutes |
+| 2 processor cores and 4 GB of memory, fast connection | 8 minutes |
+| 4 processor cores, connection of 8 Mbit/s | 25 minutes |
+
+Later runs download nothing. The same house then took 2 to 4 minutes with 4 processor cores.
+
+On Debian and Ubuntu it installs the system packages that it needs when it runs as root. Otherwise it prints the command
+that installs the missing ones. On macOS a game window opens while it works, so somebody has to be signed in on the
+screen.
+
+It stops by itself when nothing happens for 5 minutes, and names the log of the game. Ctrl+C stops the game too.
 
 ## Write a build
 
@@ -79,7 +93,7 @@ Measured on January 1, 2027 with the castle, which has about 33,000 visible bloc
 | Mac mini, M4 Pro | 0.5 seconds |
 | Linux, 4 processor cores, no graphics card | about 4 seconds |
 
-`look` takes small pictures, so it is done in a minute or two.
+`look` takes small pictures, so it needs minutes and not hours, also without a graphics card.
 
 ## How it works
 

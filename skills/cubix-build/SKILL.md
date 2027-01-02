@@ -78,6 +78,7 @@ shots: [
 | What you see | Do this |
 | --- | --- |
 | `The game does not know these commands` | Fix the block name or its state. The message names them |
-| `The game stopped early` | Read the end of `game.log` |
+| `The game stopped early` | Read the line above it and the end of `game.log` |
+| It says nothing for minutes | The first run downloads 1.1 GB. Give it 30 minutes. It stops by itself when it is stuck |
 | A block is missing | It hangs on a block that comes in a later stage |
 | Part of the build is cut off far away | Raise `viewDistance` |
