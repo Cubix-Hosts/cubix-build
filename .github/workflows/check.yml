@@ -1,0 +1,50 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun test
+
+  # The steps of the README on a bare system, as a first-time user does them
+  fresh-machine:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [debian, ubuntu]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.system }}:latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PACKAGE: github:${{ github.event.pull_request.head.repo.full_name || github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - run: apt-get update && apt-get install -y curl unzip ca-certificates
+      - run: curl -fsSL https://bun.sh/install | bash && echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+      - run: |
+          mkdir my-builds && cd my-builds && bun init -y
+          bun add "$PACKAGE"
+          bunx cubix-build look node_modules/cubix-build/examples/house.ts --out house
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: house-${{ matrix.system }}
+          path: |
+            my-builds/house/look/sheet.jpg
+            my-builds/house/look/game.log
